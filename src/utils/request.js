@@ -13,22 +13,30 @@ export let isRelogin = { show: false };
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
+// 通过axios创建一个请求的实例对象，
 const service = axios.create({
   // axios中请求配置有baseURL选项，表示请求URL公共部分
-  baseURL: import.meta.env.VITE_APP_BASE_API,
+  baseURL: import.meta.env.VITE_APP_BASE_API,//ajax在发送请求之前为地址拼接前缀，前缀是读取当下环境文件，例如.env.development
   // 超时
-  timeout: 10000
+  timeout: 10000 // 指定请求超时时间，单位是ms
 })
 
-// request拦截器
+// request工具类创建好实例后，为我们的请求和响应增加了拦截器，拦截器对请求和响应做增强
+
+// request拦截器 - 1.请求拦截器
 service.interceptors.request.use(config => {
   // 是否需要设置 token
+  // token是用户的登录信息，用户登录成功后访问这些后端代码都需要携带token，后端拦截器才能放行；如果没携带token，认为权限不足，需要重新登录
   const isToken = (config.headers || {}).isToken === false
+  
   // 是否需要防止数据重复提交
   const isRepeatSubmit = (config.headers || {}).repeatSubmit === false
+
+  // 获取前端登录后的token信息，并判断我们是否携带token，如果成立，在请求头中携带token信息，CRUD功能都会默认携带该token
   if (getToken() && !isToken) {
     config.headers['Authorization'] = 'Bearer ' + getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
   }
+  // get请求拼接URL地址参数
   // get请求映射params参数
   if (config.method === 'get' && config.params) {
     let url = config.url + '?' + tansParams(config.params);
@@ -36,6 +44,7 @@ service.interceptors.request.use(config => {
     config.params = {};
     config.url = url;
   }
+  // 防止表单重复提交
   if (!isRepeatSubmit && (config.method === 'post' || config.method === 'put')) {
     const requestObj = {
       url: config.url,
@@ -71,7 +80,8 @@ service.interceptors.request.use(config => {
     Promise.reject(error)
 })
 
-// 响应拦截器
+// 2.响应拦截器
+// 拿到response响应的结果res，在返回之前进行一些增强
 service.interceptors.response.use(res => {
     // 未设置状态码则默认成功状态
     const code = res.data.code || 200;
@@ -81,6 +91,7 @@ service.interceptors.response.use(res => {
     if (res.request.responseType ===  'blob' || res.request.responseType ===  'arraybuffer') {
       return res.data
     }
+    // 401 是权限不足
     if (code === 401) {
       if (!isRelogin.show) {
         isRelogin.show = true;
@@ -104,7 +115,7 @@ service.interceptors.response.use(res => {
       ElNotification.error({ title: msg })
       return Promise.reject('error')
     } else {
-      return  Promise.resolve(res.data)
+      return  Promise.resolve(res.data) // code ==200 才会返回成功
     }
   },
   error => {

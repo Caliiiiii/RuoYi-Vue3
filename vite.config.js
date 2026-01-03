@@ -25,16 +25,16 @@ export default defineConfig(({ mode, command }) => {
     },
     // vite 相关配置
     server: {
-      port: 80,
+      port: 80,// 设置当前服务器的端口
       host: true,
       open: true,
-      proxy: {
+      proxy: {// 代理转发选项
         // https://cn.vitejs.dev/config/#server-proxy
-        '/dev-api': {
+        '/dev-api': {// 拦截请求路径包含dev-api，将这个前缀的请求转发给目标服务器localhost8080，就可以实现跨域访问了
           target: 'http://localhost:8080',
           // target: 'https://api.wzs.pub/mock/13',
           changeOrigin: true,
-          rewrite: (p) => p.replace(/^\/dev-api/, '')
+          rewrite: (p) => p.replace(/^\/dev-api/, '')//重写操作，将前端请求路径实现替换，使用正则表达式将dev-api开头的重置为空串
         }
       }
     },
